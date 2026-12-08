@@ -80,7 +80,4 @@ agents/portal-feedback/     Agent SDK agent: files ideas from the Ideas page in 
 
 The agents are hosted Agent SDK deployments. Setup, secrets, and the switch from the dashboard automations are in `docs/AGENT_SDK.md` in the Client Product Insights repository.
 
-| App secret | Purpose |
-| --- | --- |
-| `FEEDBACK_AGENT_URL`, `FEEDBACK_AGENT_TOKEN` | The portal feedback agent's stable URL and access token. Without them, ideas are saved and sent once they are set |
-| `PORTAL_AGENT_KEY` | Shared key the agents send to `/api/agent/ideas/:id`. The same value is a secret on both agents |
+No portal configuration is needed: the feedback agent fetches new ideas every minute, and the agents call back with the Cursor API key they use for Client Product Insights. Optional app secrets: `FEEDBACK_AGENT_URL` and `FEEDBACK_AGENT_TOKEN` push each idea to the agent at once instead, and `PORTAL_AGENT_KEY` adds a shared key the agents can send instead of a Cursor API key.

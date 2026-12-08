@@ -1,6 +1,7 @@
 import { prompt } from "@grok/agent-sdk";
 import { defineChannel, POST } from "@grok/agent-sdk/channels";
 import { z } from "zod";
+import { firstDispatch } from "../lib/dispatch.js";
 import { setting } from "../lib/env.js";
 import { verifyCpiSignature } from "../lib/signature.js";
 
@@ -16,7 +17,8 @@ const approvedEvent = z.object({
 const continuation = (requestId: string) => `build:${requestId.toUpperCase()}`;
 
 /**
- * Client Product Insights posts its signed events here (the alias token is checked by the hosting platform).
+ * Client Product Insights posts its signed events here when the agent is connected with a URL and token (the alias
+ * token is checked by the hosting platform). Without that, the check-in schedule finds approvals instead.
  * A build approval starts the build conversation for that request; other event types are acknowledged.
  */
 export default defineChannel({
@@ -24,7 +26,7 @@ export default defineChannel({
     POST("/events", {
       description: "Signed Client Product Insights event. feedback.request.build_approved starts a build.",
       bodySchema: z.unknown(),
-      handler: async (request, { body, send, waitUntil }) => {
+      handler: async (request, { body, host, send, waitUntil }) => {
         const secret = setting("CPI_WEBHOOK_SECRET");
         if (secret) {
           const valid = verifyCpiSignature({
@@ -39,6 +41,7 @@ export default defineChannel({
         if (!event.success) return new Response(null, { status: 202 });
         const { requestId, issue, approvedBy } = event.data.data;
         const id = requestId.toUpperCase();
+        if (!(await firstDispatch(host.kv, id))) return new Response(null, { status: 202 });
         waitUntil(
           send(
             prompt`
@@ -52,7 +55,7 @@ export default defineChannel({
       },
     }),
   ],
-  // The scheduled build check hands stopped builds to the request's build conversation.
+  // The check-in hands new approvals, and the build check hands stopped builds, to the request's build conversation.
   receive: async (input, { send }) => {
     const requestId = typeof input.target?.requestId === "string" ? input.target.requestId : null;
     return send(input.message, {

@@ -1,4 +1,4 @@
-import { secret, setting } from "./env.js";
+import { portalBaseUrl, setting } from "./env.js";
 
 export type IdeaUpdate = { status: "in_development" | "delivered"; message: string; prUrl?: string };
 
@@ -8,11 +8,13 @@ export type IdeaUpdate = { status: "in_development" | "delivered"; message: stri
  */
 export async function notifyPortal(source: { system: string; ref: string | null } | null, update: IdeaUpdate) {
   if (source?.system !== "client_portal" || !source.ref) return { notified: false, reason: "not a portal idea" };
-  const base = setting("PORTAL_BASE_URL").replace(/\/+$/, "");
-  if (!base) return { notified: false, reason: "PORTAL_BASE_URL is not set" };
-  const headers: Record<string, string> = { "content-type": "application/json", "x-portal-agent-key": secret("PORTAL_AGENT_KEY") };
+  // The portal admits a Cursor API key that can open it (CPI_APP_TOKEN) or the optional shared PORTAL_AGENT_KEY.
+  const headers: Record<string, string> = { "content-type": "application/json" };
   const appToken = setting("CPI_APP_TOKEN");
   if (appToken) headers["x-cursor-app-token"] = appToken;
+  const sharedKey = setting("PORTAL_AGENT_KEY");
+  if (sharedKey) headers["x-portal-agent-key"] = sharedKey;
+  const base = portalBaseUrl();
   try {
     const res = await fetch(`${base}/api/agent/ideas/${encodeURIComponent(source.ref)}`, {
       method: "POST",

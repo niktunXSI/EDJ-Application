@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { POST as agentCallback } from "@/app/api/agent/ideas/[id]/route";
+import { GET as agentList } from "@/app/api/agent/ideas/route";
 import { GET as listRoute, POST as submitRoute } from "@/app/api/ideas/route";
 import { sql, withTransaction } from "@/lib/server/db";
 import { ApiError } from "@/lib/server/http";
@@ -118,12 +119,24 @@ describe("sharing an idea", () => {
 });
 
 describe("agent progress reports", () => {
-  it("require the shared agent key", async () => {
+  it("refuse signed-in people and wrong keys", async () => {
     const idea = await submitIdea(HH, "Simran Kaur", { body: IDEA });
     expect((await callback(idea.id, { status: "filed", message: "Shared." }, null)).status).toBe(401);
     expect((await callback(idea.id, { status: "filed", message: "Shared." }, "wrong_key_000000000")).status).toBe(401);
     delete process.env.PORTAL_AGENT_KEY;
-    expect((await callback(idea.id, { status: "filed", message: "Shared." })).status).toBe(503);
+    expect((await callback(idea.id, { status: "filed", message: "Shared." })).status).toBe(401);
+  });
+
+  it("list ideas no agent has handled yet for the feedback agent's check-in", async () => {
+    const idea = await submitIdea(HH, "Simran Kaur", { body: IDEA });
+    const list = (key: string | null) =>
+      agentList(new Request(`${BASE}/api/agent/ideas`, { headers: { host: "localhost:4318", ...(key ? { "x-portal-agent-key": key } : {}) } }));
+    expect((await list(null)).status).toBe(401);
+    const res = await list("portal_agent_key_123456");
+    expect(res.status).toBe(200);
+    expect((await res.json()).ideas).toEqual([expect.objectContaining({ ideaId: idea.id, householdId: HH, text: IDEA })]);
+    await updateIdeaFromAgent(idea.id, { status: "filed", message: "Shared." });
+    expect((await (await list("portal_agent_key_123456")).json()).ideas).toEqual([]);
   });
 
   it("move an idea forward and record each step for the client", async () => {

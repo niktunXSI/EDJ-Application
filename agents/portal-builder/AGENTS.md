@@ -29,6 +29,10 @@ Run the CLI under Node, never Bun.
 
 ## Secrets (deployment)
 
-`CPI_BASE_URL`, `CPI_API_KEY`, `CPI_APP_TOKEN` (a Cursor API key that can open the private apps), `GITHUB_REPO`
-(`owner/name` of the portal repository), `GITHUB_TOKEN` (issue comments and pull request reads),
-`PORTAL_BASE_URL` and `PORTAL_AGENT_KEY` (the portal's idea callback), and optionally `CPI_WEBHOOK_SECRET`.
+Required: `CPI_API_KEY`, `CPI_APP_TOKEN` (a Cursor API key that can open both private apps), and `GITHUB_TOKEN`
+(issue reads and comments, pull request reads). Optional overrides: `CPI_BASE_URL`, `PORTAL_BASE_URL`, `GITHUB_REPO`
+(defaults in `bot/lib/env.ts`), `PORTAL_AGENT_KEY`, and `CPI_WEBHOOK_SECRET`.
+
+`bot/schedules/check-in.ts` runs every minute: it checks in with Client Product Insights (which then lets product
+managers approve builds) and starts a build conversation for each new approval. Pushed events from a connected
+URL and token work too; both paths share one dedupe key.

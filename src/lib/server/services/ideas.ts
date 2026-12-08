@@ -3,6 +3,7 @@ import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { IDEA_PROGRESS, type IdeaStatus } from "@/lib/domain";
 import type { Idea } from "@/lib/types";
+import { getIdentity } from "../../../../cursor/identity";
 import { MAX_IDEAS } from "../config";
 import { sql, withTransaction } from "../db";
 import { ApiError, conflict, notFound } from "../http";
@@ -182,12 +183,23 @@ export async function updateIdeaFromAgent(id: string, raw: unknown) {
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
-/** Agents call back with the shared PORTAL_AGENT_KEY. Viewer sign-in does not apply to these routes. */
-export function requireAgentKey(request: Request) {
+/**
+ * Agent routes admit a Cursor API key that Cursor's sign-in gate let open this private app (the agents send the same
+ * key they use for Client Product Insights), or the optional shared PORTAL_AGENT_KEY. Signed-in people are refused.
+ */
+export async function requireAgentCaller(request: Request) {
   const expected = process.env.PORTAL_AGENT_KEY?.trim() ?? "";
-  if (!expected) throw new ApiError(503, "agent_callbacks_disabled", "Agent callbacks are not configured on this portal.");
   const presented = request.headers.get("x-portal-agent-key")?.trim() ?? "";
-  if (!presented || !timingSafeEqual(digest(presented), digest(expected))) {
-    throw new ApiError(401, "unauthorized", "The agent key is not valid.");
-  }
+  if (expected && presented && timingSafeEqual(digest(presented), digest(expected))) return;
+  const identity = await getIdentity(request);
+  if (identity.verified && identity.kind === "key") return;
+  throw new ApiError(401, "unauthorized", "Agent routes need a Cursor API key that can open this app, or the agent key.");
+}
+
+/** Ideas no agent has handled yet, oldest first, for the feedback agent's check-in. */
+export async function listNewIdeas() {
+  const rows = await sql<IdeaRow>(
+    `select * from ideas where status = 'received' and created_at > now() - interval '14 days' order by created_at limit 20`,
+  );
+  return rows.map((r) => ({ ideaId: r.id, householdId: r.household_id, submittedBy: r.submitted_by, text: r.body, submittedAt: iso(r.created_at) }));
 }

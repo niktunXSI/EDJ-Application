@@ -19,11 +19,15 @@ Run the CLI under Node, never Bun.
 
 ## Layout
 
-- `bot/channels/portal.ts` stores the idea in `ctx.host.kv` and starts one turn with it as `idea.md`.
+- `bot/channels/portal.ts` stores the idea in `ctx.host.kv` and starts one turn with it as `idea.md`; its `receive`
+  hook takes ideas from the check-in.
 - `bot/tools/` searches, files, or closes. Filing is idempotent on the idea ID in Client Product Insights.
 - `bot/lib/fixtures.ts` answers eval sessions, so evals call no external service.
 
 ## Secrets (deployment)
 
-`CPI_BASE_URL`, `CPI_API_KEY`, `CPI_APP_TOKEN` (a Cursor API key that can open the private apps),
-`PORTAL_BASE_URL`, and `PORTAL_AGENT_KEY` (the same value as the portal's `PORTAL_AGENT_KEY`).
+Required: `CPI_API_KEY` and `CPI_APP_TOKEN` (a Cursor API key that can open both private apps). Optional overrides:
+`CPI_BASE_URL`, `PORTAL_BASE_URL` (defaults in `bot/lib/env.ts`), and `PORTAL_AGENT_KEY`.
+
+`bot/schedules/check-in.ts` fetches new ideas from the portal every minute. Ideas the portal pushes (when its
+`FEEDBACK_AGENT_URL` is set) take the same path; both share one dedupe key.

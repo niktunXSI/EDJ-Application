@@ -1,4 +1,5 @@
 import { defineAgent } from "@grok/agent-sdk";
+import { CPI_HOST, PORTAL_HOST } from "./lib/env.js";
 
 export default defineAgent({
   name: "portal-builder",
@@ -15,16 +16,7 @@ export default defineAgent({
   tools: ["read"],
   local: { sandbox: true },
   hosting: {
-    egressDomains: ["client-product-insights-49a5.apps.grok.bot", "client-portal.apps.grok.bot", "api.github.com"],
-    secretNames: [
-      "CPI_BASE_URL",
-      "CPI_API_KEY",
-      "CPI_APP_TOKEN",
-      "GITHUB_REPO",
-      "GITHUB_TOKEN",
-      "PORTAL_BASE_URL",
-      "PORTAL_AGENT_KEY",
-      "CPI_WEBHOOK_SECRET",
-    ],
+    egressDomains: [CPI_HOST, PORTAL_HOST, "api.github.com"],
+    secretNames: ["CPI_API_KEY", "CPI_APP_TOKEN", "GITHUB_TOKEN"],
   },
 });

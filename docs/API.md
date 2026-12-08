@@ -57,4 +57,9 @@ The browser helper `apiFetch` (`src/lib/api-client.ts`) handles all three.
 
 ### Agent callbacks
 
-`POST /api/agent/ideas/:id` takes progress reports from the portal feedback agent and the build agent. It does not use viewer sign-in; the caller sends `x-portal-agent-key: <PORTAL_AGENT_KEY>` (and, on Cursor hosting, a Cursor API key in `x-cursor-app-token` to pass the sign-in gate). Body: `{ status: filed|in_development|delivered|not_filed, message, cpiRequestId?, summary?, prUrl? }`. Statuses only move forward; repeating the current status changes nothing. Returns 401 for a missing or wrong key and 503 when `PORTAL_AGENT_KEY` is not set.
+Agent routes do not use viewer sign-in. They admit a Cursor API key that Cursor's sign-in gate let open this private app (sent in `x-cursor-app-token`), or `x-portal-agent-key: <PORTAL_AGENT_KEY>` when that optional secret is set. Signed-in people get 401.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/agent/ideas` | `{ ideas }` no agent has handled yet (status Received, last 14 days, oldest first). The feedback agent checks every minute |
+| POST | `/api/agent/ideas/:id` | Progress report: `{ status: filed\|in_development\|delivered\|not_filed, message, cpiRequestId?, summary?, prUrl? }`. Statuses only move forward; repeating the current status changes nothing |
