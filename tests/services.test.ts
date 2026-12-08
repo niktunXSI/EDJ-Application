@@ -6,6 +6,8 @@ import { resetDemoData } from "@/lib/server/seed";
 import { exportActivityCsv, listActivity } from "@/lib/server/services/activity";
 import { getDocument, listDocuments } from "@/lib/server/services/documents";
 import { listGoals, updateGoal } from "@/lib/server/services/goals";
+import { getBranchTeam } from "@/lib/server/services/household";
+import { sql } from "@/lib/server/db";
 import { countUnreadMessages, createThread, getThread, listThreads, replyToThread } from "@/lib/server/services/messages";
 import { getOverview } from "@/lib/server/services/overview";
 import { getAccount } from "@/lib/server/services/portfolio";
@@ -205,5 +207,54 @@ describe("preferences", () => {
 
   it("rejects unknown preference keys", async () => {
     await expect(updatePreferences(HH, { marketing: true })).rejects.toThrow();
+  });
+});
+
+describe("branch team", () => {
+  async function addHousehold(id: string, advisorId: string, advisorName: string, advisorPhone: string, team: unknown[]) {
+    await sql(
+      `insert into advisors (id, name, title, branch, address_line, city, state, phone, email) values ($1, $2, 'Financial Advisor', 'Other Branch', '1 Main St', 'Salem', 'OR', $3, 'x@example.com')`,
+      [advisorId, advisorName, advisorPhone],
+    );
+    await sql(`insert into households (id, name, advisor_id, segment, client_since, service_team) values ($1, 'Other Household', $2, 'Established', '2021-01-01', $3)`, [
+      id,
+      advisorId,
+      JSON.stringify(team),
+    ]);
+  }
+
+  it("lists the advisor first, then the branch office staff, each with a role and phone", async () => {
+    const team = await getBranchTeam(HH);
+    expect(team.branch).toBe("Bend Westside Branch");
+    expect(team.members).toEqual([
+      { name: "Grace Lindqvist", role: "Financial Advisor", phone: "(541) 555-0187", kind: "advisor" },
+      { name: "Erin Matsuda", role: "Senior Branch Office Administrator", phone: "(541) 555-0188", kind: "staff" },
+    ]);
+  });
+
+  it("does not show people from another branch relationship", async () => {
+    await addHousehold("HH-9001", "ADV-900", "Pat Rivera", "(503) 555-0100", [{ name: "Lee Chan", role: "Branch Office Administrator", phone: "(503) 555-0101" }]);
+    const other = await getBranchTeam("HH-9001");
+    expect(other.members.map((m) => m.name)).toEqual(["Pat Rivera", "Lee Chan"]);
+    const mine = await getBranchTeam(HH);
+    expect(mine.members.map((m) => m.name)).not.toContain("Lee Chan");
+    expect(mine.members.map((m) => m.name)).not.toContain("Pat Rivera");
+  });
+
+  it("returns a null phone when none is on file, and does not repeat the advisor", async () => {
+    await addHousehold("HH-9002", "ADV-901", "Pat Rivera", "  ", [
+      { name: "pat rivera", role: "Financial Advisor", phone: "(503) 555-0100" },
+      { name: "Lee Chan", role: "Branch Office Administrator", phone: "" },
+      { name: "  ", role: "Ghost", phone: "1" },
+    ]);
+    const team = await getBranchTeam("HH-9002");
+    expect(team.members).toEqual([
+      { name: "Pat Rivera", role: "Financial Advisor", phone: null, kind: "advisor" },
+      { name: "Lee Chan", role: "Branch Office Administrator", phone: null, kind: "staff" },
+    ]);
+  });
+
+  it("returns 404 for an unknown household", async () => {
+    expect((await rejection(getBranchTeam("HH-0000"))).status).toBe(404);
   });
 });

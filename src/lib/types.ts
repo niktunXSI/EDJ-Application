@@ -28,6 +28,18 @@ export interface ServiceTeamMember {
   phone: string;
 }
 
+export interface BranchTeamMember {
+  name: string;
+  role: string;
+  phone: string | null;
+  kind: "advisor" | "staff";
+}
+
+export interface BranchTeam {
+  branch: string;
+  members: BranchTeamMember[];
+}
+
 export interface Client {
   id: string;
   firstName: string;

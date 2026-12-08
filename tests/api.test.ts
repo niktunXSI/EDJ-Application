@@ -4,6 +4,7 @@ import { withTransaction } from "@/lib/server/db";
 import { resetDemoData } from "@/lib/server/seed";
 import { REQUEST_HEADER } from "@/lib/request-header";
 import { GET as getAccounts } from "@/app/api/accounts/route";
+import { GET as getTeam } from "@/app/api/messages/team/route";
 import { GET as getHealth } from "@/app/api/health/route";
 import { POST as postTransfer } from "@/app/api/transfers/route";
 
@@ -30,6 +31,16 @@ describe("API routes", () => {
     process.env.CURSOR_APP_ID = "test-app";
     const res = await getHealth();
     expect(res.status).toBe(200);
+  });
+
+  it("returns the branch team for the signed-in household and requires sign-in", async () => {
+    const res = await getTeam(new Request(`${BASE}/api/messages/team`));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.members[0]).toMatchObject({ name: "Grace Lindqvist", kind: "advisor" });
+    expect(body.members).toHaveLength(2);
+    process.env.CURSOR_APP_ID = "test-app";
+    expect((await getTeam(new Request(`${BASE}/api/messages/team`))).status).toBe(401);
   });
 
   it("returns 401 on a deployed host when the identity header is missing", async () => {

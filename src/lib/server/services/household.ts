@@ -1,5 +1,5 @@
 import "server-only";
-import type { Advisor, Client, Household, ServiceTeamMember } from "@/lib/types";
+import type { Advisor, BranchTeam, BranchTeamMember, Client, Household, ServiceTeamMember } from "@/lib/types";
 import { sql } from "../db";
 import { notFound } from "../http";
 
@@ -89,4 +89,23 @@ export async function getHousehold(householdId: string): Promise<Household> {
     serviceTeam: typeof row.service_team === "string" ? JSON.parse(row.service_team) : row.service_team,
     clients: await listClients(householdId),
   };
+}
+
+function cleanText(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export async function getBranchTeam(householdId: string): Promise<BranchTeam> {
+  const { advisor, serviceTeam } = await getHousehold(householdId);
+  const members: BranchTeamMember[] = [
+    { name: advisor.name, role: advisor.title, phone: cleanText(advisor.phone) || null, kind: "advisor" },
+  ];
+  const seen = new Set([advisor.name.trim().toLowerCase()]);
+  for (const entry of Array.isArray(serviceTeam) ? serviceTeam : []) {
+    const name = cleanText(entry?.name);
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    members.push({ name, role: cleanText(entry.role) || "Branch team", phone: cleanText(entry.phone) || null, kind: "staff" });
+  }
+  return { branch: advisor.branch, members };
 }
