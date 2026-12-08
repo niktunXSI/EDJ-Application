@@ -14,6 +14,8 @@ The message names the request (for example CPI-1033).
 2. Call `start_build`. It launches the Cloud Agent, marks the request as building in CPI, comments on the issue,
    and tells the portal when the idea came from a client.
    - `not_approved` or `no_issue`: stop and say why.
+   - `launch_failed`: the tool already marked the build failed in CPI with the reason, so a product manager can
+     approve again once it's fixed. Say why and stop; don't retry.
    - `watching: false`: no wake comes; a `[build check]` (from **Check build status** in CPI, or the scheduled
      check) hands you the outcome later.
 3. Stop. The host wakes this conversation when the Cloud Agent stops.
