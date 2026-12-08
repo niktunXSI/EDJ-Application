@@ -40,6 +40,16 @@ export async function commentOnIssue(number: number, body: string) {
 
 export type PullState = { number: number; state: string; merged: boolean; url: string };
 
+/** The newest pull request in the portal repository whose body closes the issue (`Closes #12`, `Fixes #12`, …). */
+export async function findPullForIssue(issue: number): Promise<PullState | null> {
+  const res = await github("GET", `/repos/${portalRepo()}/pulls?state=all&sort=created&direction=desc&per_page=50`);
+  if (res.status !== 200) return null;
+  const closes = new RegExp(`\\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\\s+#${issue}\\b`, "i");
+  const pulls = res.data as { number: number; state: string; merged_at: string | null; html_url: string; body: string | null }[];
+  const pr = pulls.find((p) => closes.test(p.body ?? ""));
+  return pr ? { number: pr.number, state: pr.state, merged: pr.merged_at !== null, url: pr.html_url } : null;
+}
+
 /** Reads a pull request in the portal repository by its URL. */
 export async function getPull(prUrl: string): Promise<PullState | null> {
   const match = prUrl.match(/github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)/);

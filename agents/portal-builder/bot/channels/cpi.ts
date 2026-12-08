@@ -53,7 +53,9 @@ export default defineChannel({
             send(
               prompt`
                 [build check] ${check.data.data.requestedBy ?? "Someone"} asked for the latest status of the build for ${id}.
-                Call get_build_result for ${id}. If the Cloud Agent stopped and no outcome was reported, call report_build.
+                Call get_build_result for ${id}. If it shows a prUrl and in_review isn't reported yet, report in_review
+                with it, even after an earlier failure. Otherwise, if the Cloud Agent stopped and no outcome was
+                reported, call report_build.
               `,
               { continuationToken: continuation(id), admission: "coalesce", title: `${id} → build` },
             ),

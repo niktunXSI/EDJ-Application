@@ -1,4 +1,5 @@
 import { defineAgent } from "@grok/agent-sdk";
+import { CLOUD_API_HOST } from "./lib/cloud.js";
 import { CPI_HOST, PORTAL_HOST } from "./lib/env.js";
 
 export default defineAgent({
@@ -16,7 +17,7 @@ export default defineAgent({
   tools: ["read"],
   local: { sandbox: true },
   hosting: {
-    egressDomains: [CPI_HOST, PORTAL_HOST, "api.github.com"],
-    secretNames: ["CPI_API_KEY", "CPI_APP_TOKEN", "GITHUB_TOKEN"],
+    egressDomains: [CPI_HOST, PORTAL_HOST, "api.github.com", CLOUD_API_HOST],
+    secretNames: ["CPI_API_KEY", "CPI_APP_TOKEN", "GITHUB_TOKEN", "CLOUD_AGENT_API_KEY"],
   },
 });

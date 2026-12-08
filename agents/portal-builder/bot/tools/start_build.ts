@@ -1,11 +1,10 @@
 import { prompt } from "@grok/agent-sdk";
-import { launchCloudAgent } from "@grok/agent-sdk/extensions/cursor-cloud-agents";
 import { defineTool } from "@grok/agent-sdk/tools";
 import { z } from "zod";
 import { buildBrief } from "../lib/brief.js";
 import { buildForApproval, saveBuild, setActive } from "../lib/builds.js";
+import { launchBuildAgent, type BuildAgentLaunch } from "../lib/cloud.js";
 import { getBuildRequest, issueNumber, reportBuildStatus } from "../lib/cpi.js";
-import { portalRepoUrl } from "../lib/env.js";
 import { isEval } from "../lib/fixtures.js";
 import { commentOnIssue } from "../lib/github.js";
 import { notifyPortal } from "../lib/portal.js";
@@ -35,12 +34,21 @@ export default defineTool({
     const { record } = await buildForApproval(ctx.host.kv, id, approvedAt, issue);
     if (record.agentUrl) return { status: "already_started", requestId: id, agentId: record.agentId, agentUrl: record.agentUrl };
 
-    const launch = await launchCloudAgent(ctx, {
-      prompt: buildBrief({ requestId: id, requestTitle: request.request.title, issue, issueUrl, approvedBy: approvedBy ?? "a product manager" }),
-      name: `${id} · issue #${issue}`,
-      cloud: { repos: [{ url: portalRepoUrl(), startingRef: "main" }], autoCreatePR: false },
-      agentId: record.agentId,
-    });
+    let launch: BuildAgentLaunch;
+    try {
+      launch = await launchBuildAgent(ctx, {
+        prompt: buildBrief({ requestId: id, requestTitle: request.request.title, issue, issueUrl, approvedBy: approvedBy ?? "a product manager" }),
+        name: `${id} · issue #${issue}`,
+        agentId: record.agentId,
+      });
+    } catch (error) {
+      // A failed build lets the product manager approve again once the cause is fixed.
+      const reason = (error instanceof Error ? error.message : String(error)).slice(0, 300);
+      const reported = await reportBuildStatus(id, { status: "failed", summary: `The Cloud Agent could not start. ${reason}` })
+        .then(() => true)
+        .catch(() => false);
+      return { status: "launch_failed", requestId: id, error: reason, reportedToCpi: reported };
+    }
     record.agentId = launch.agentId;
     record.agentUrl = launch.url;
     record.reported = [...new Set([...record.reported, "building" as const])];
