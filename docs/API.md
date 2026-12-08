@@ -48,6 +48,7 @@ The browser helper `apiFetch` (`src/lib/api-client.ts`) handles all three.
 | PATCH | `/api/goals/:id` | `{ targetAmount?, targetDate?, monthlyContribution? }` |
 | GET | `/api/messages` | Conversation summaries |
 | POST | `/api/messages` | Start a conversation: `{ subject, body }` |
+| GET | `/api/messages/team` | Branch team for the household: `{ branch, members: [{ name, role, phone \| null, kind: "advisor" \| "staff" }] }`, advisor first |
 | GET | `/api/messages/:id` | Conversation with messages; marks branch messages read |
 | POST | `/api/messages/:id` | Reply: `{ body }` |
 | GET | `/api/profile` | `{ viewer, household, preferences, banks }` |

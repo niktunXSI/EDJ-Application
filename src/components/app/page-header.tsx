@@ -65,6 +65,7 @@ export function Panel({
   className,
   bodyClassName,
   id,
+  labelledBy,
 }: {
   title?: React.ReactNode;
   description?: React.ReactNode;
@@ -73,9 +74,10 @@ export function Panel({
   className?: string;
   bodyClassName?: string;
   id?: string;
+  labelledBy?: string;
 }) {
   return (
-    <section id={id} className={cn("rounded-md border border-border bg-card shadow-[0_1px_0_rgba(24,35,29,0.03)]", className)}>
+    <section id={id} aria-labelledby={labelledBy} className={cn("rounded-md border border-border bg-card shadow-[0_1px_0_rgba(24,35,29,0.03)]", className)}>
       {(title || actions) && (
         <header className="flex items-start justify-between gap-3 border-b border-border/70 px-5 py-3.5">
           <div className="min-w-0">
