@@ -6,6 +6,7 @@ import { setting } from "../lib/env.js";
 import { verifyCpiSignature } from "../lib/signature.js";
 
 const approvedEvent = z.object({
+  id: z.string().min(1),
   type: z.literal("feedback.request.build_approved"),
   data: z.object({
     requestId: z.string().regex(/^CPI-\d+$/i),
@@ -63,7 +64,7 @@ export default defineChannel({
         if (!event.success) return new Response(null, { status: 202 });
         const { requestId, issue, approvedBy } = event.data.data;
         const id = requestId.toUpperCase();
-        if (!(await firstDispatch(host.kv, id))) return new Response(null, { status: 202 });
+        if (!(await firstDispatch(host.kv, id, event.data.id))) return new Response(null, { status: 202 });
         waitUntil(
           send(
             prompt`
