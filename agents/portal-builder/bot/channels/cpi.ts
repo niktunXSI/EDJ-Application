@@ -62,7 +62,7 @@ export default defineChannel({
       continuationToken: requestId ? continuation(requestId) : undefined,
       auth: input.auth,
       admission: "coalesce",
-      title: requestId ? `${requestId.toUpperCase()} → build check` : "Build check",
+      title: requestId ? `${requestId.toUpperCase()} → build` : "Build",
     });
   },
 });
