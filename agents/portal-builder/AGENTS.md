@@ -33,6 +33,11 @@ Required: `CPI_API_KEY`, `CPI_APP_TOKEN` (a Cursor API key that can open both pr
 (issue reads and comments, pull request reads). Optional overrides: `CPI_BASE_URL`, `PORTAL_BASE_URL`, `GITHUB_REPO`
 (defaults in `bot/lib/env.ts`), `PORTAL_AGENT_KEY`, and `CPI_WEBHOOK_SECRET`.
 
+`CLOUD_AGENT_API_KEY` (optional): a personal Cursor API key. When set, `bot/lib/cloud.ts` launches and reads Cloud
+Agents with it through the public `/v1/agents` API, so they reach the repository through that account's GitHub
+access instead of the team's GitHub App installation. Those launches get no stop wake; **Check build status** in
+Client Product Insights reports the outcome.
+
 `bot/schedules/check-in.ts` runs every minute: it checks in with Client Product Insights (which then lets product
 managers approve builds) and starts a build conversation for each new approval. Pushed events from a connected
 URL and token work too; both paths share one dedupe key.

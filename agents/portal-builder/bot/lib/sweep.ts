@@ -1,6 +1,6 @@
-import { getCloudAgent } from "@grok/agent-sdk/extensions/cursor-cloud-agents";
 import type { HostKvApi } from "@grok/agent-sdk/kv";
 import { getBuild, listActive, saveBuild, setActive } from "./builds.js";
+import { readBuildAgent } from "./cloud.js";
 import { reportBuildStatus } from "./cpi.js";
 import { commentOnIssue, getPull } from "./github.js";
 
@@ -36,7 +36,7 @@ export async function sweepBuilds(kv: HostKvApi): Promise<{ handoffs: Handoff[];
 
     const outcomeReported = record.reported.some((status) => status !== "building");
     if (outcomeReported || record.handoffAt) continue;
-    const agent = await getCloudAgent(record.agentId);
+    const agent = await readBuildAgent(record.agentId);
     if (agent.status === "creating" || agent.status === "running" || agent.status === "unknown") continue;
     record.handoffAt = new Date().toISOString();
     await saveBuild(kv, record);
