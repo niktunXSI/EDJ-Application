@@ -20,8 +20,22 @@ export default defineTool({
     }
     const record = await getBuild(ctx.host.kv, id);
     if (!record?.agentUrl) return { requestId: id, status: "not_launched" };
-    const agent = await readBuildAgent(record.agentId);
-    const pull = agent.prUrl ? null : await findPullForIssue(record.issue).catch(() => null);
+    const pull = await findPullForIssue(record.issue).catch(() => null);
+    let agent;
+    try {
+      agent = await readBuildAgent(record.agentId);
+    } catch (error) {
+      return {
+        requestId: id,
+        agentId: record.agentId,
+        agentUrl: record.agentUrl,
+        status: "unknown",
+        prUrl: pull?.url ?? null,
+        prMerged: pull?.merged ?? null,
+        error: `Could not read the Cloud Agent: ${error instanceof Error ? error.message : String(error)}`,
+        reported: record.reported,
+      };
+    }
     return {
       requestId: id,
       agentId: agent.agentId,

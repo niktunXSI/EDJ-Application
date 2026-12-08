@@ -2,6 +2,7 @@ import { prompt } from "@grok/agent-sdk";
 import { defineChannel, hmacSignatureAuth, localDevStrict, POST } from "@grok/agent-sdk/channels";
 import { z } from "zod";
 import { firstDispatch } from "../lib/dispatch.js";
+import { reportOpenPull } from "../lib/sweep.js";
 import { setting } from "../lib/env.js";
 import { verifyCpiSignature } from "../lib/signature.js";
 
@@ -49,16 +50,20 @@ export default defineChannel({
         const check = checkEvent.safeParse(body);
         if (check.success) {
           const id = check.data.data.requestId.toUpperCase();
+          const requestedBy = check.data.data.requestedBy ?? "Someone";
           waitUntil(
-            send(
-              prompt`
-                [build check] ${check.data.data.requestedBy ?? "Someone"} asked for the latest status of the build for ${id}.
-                Call get_build_result for ${id}. If it shows a prUrl and in_review isn't reported yet, report in_review
-                with it, even after an earlier failure. Otherwise, if the Cloud Agent stopped and no outcome was
-                reported, call report_build.
-              `,
-              { continuationToken: continuation(id), admission: "coalesce", title: `${id} → build` },
-            ),
+            (async () => {
+              if (await reportOpenPull(host.kv, id).catch(() => false)) return;
+              await send(
+                prompt`
+                  [build check] ${requestedBy} asked for the latest status of the build for ${id}.
+                  Call get_build_result for ${id}. If it shows a prUrl and in_review isn't reported yet, report in_review
+                  with it, even after an earlier failure. Otherwise, if the Cloud Agent stopped and no outcome was
+                  reported, call report_build.
+                `,
+                { continuationToken: continuation(id), admission: "coalesce", title: `${id} → build` },
+              );
+            })(),
           );
           return new Response(null, { status: 202 });
         }
