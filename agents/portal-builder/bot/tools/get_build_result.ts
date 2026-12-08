@@ -3,6 +3,7 @@ import { defineTool } from "@grok/agent-sdk/tools";
 import { z } from "zod";
 import { getBuild } from "../lib/builds.js";
 import { readBuildAgent } from "../lib/cloud.js";
+import { findPullForIssue } from "../lib/github.js";
 import { EVAL_AGENT_RESULT, isEval } from "../lib/fixtures.js";
 
 export default defineTool({
@@ -20,13 +21,15 @@ export default defineTool({
     const record = await getBuild(ctx.host.kv, id);
     if (!record?.agentUrl) return { requestId: id, status: "not_launched" };
     const agent = await readBuildAgent(record.agentId);
+    const pull = agent.prUrl ? null : await findPullForIssue(record.issue).catch(() => null);
     return {
       requestId: id,
       agentId: agent.agentId,
       agentUrl: agent.url,
       status: agent.status,
       branch: agent.branch,
-      prUrl: agent.prUrl,
+      prUrl: agent.prUrl ?? pull?.url ?? null,
+      prMerged: pull?.merged ?? null,
       error: agent.error,
       changes: agent.changes,
       result: agent.result ? agent.result.slice(-6000) : null,

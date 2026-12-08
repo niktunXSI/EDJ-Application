@@ -34,6 +34,9 @@ You get a message that starts with `[cloud agent stopped]` or `[build check]`.
    - no pull request, an `error` status, or no JSON block → `failed`, with what went wrong.
    Pass `prUrl` whenever there is a pull request. Write the summary for product managers: two sentences on what
    changed and how it was verified, or what blocks it.
+3. `prUrl` from `get_build_result` is the pull request on GitHub that closes the issue, even when the JSON block
+   says none was opened (a person may have released a queued pull request later). On a `[build check]`, if
+   `prUrl` is set and `in_review` isn't in `reported`, report `in_review` with it, even after an earlier `failed`.
 
 ## Rules
 
