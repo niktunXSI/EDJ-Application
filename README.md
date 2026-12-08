@@ -15,6 +15,7 @@ The signed-in household is the **Kaur Household**: Simran Kaur and Arjun Singh, 
 | **Documents** | Monthly statements, quarterly reports, Form 1099 and Form 5498, trade confirmations and letters, rendered from live data with a print view; new-document indicators |
 | **Goals** | Retirement and education goals with projections; adjust savings, goal amount and date with a live preview |
 | **Messages** | Secure messaging with the branch: unread badges, threads, replies, new conversations |
+| **Ideas** | Share an idea for the portal and follow it: the feedback agent files it in Client Product Insights, and the build agent reports when it is in development and live |
 | **Profile** | Account owners, advisor and branch team, linked banks, paperless and alert preferences, help |
 
 ## Stack
@@ -54,7 +55,9 @@ src/lib/server/services/    Business rules and data access, one module per area
 src/lib/server/seed*.ts     Deterministic demo household
 src/lib/                    Shared types, domain enums and labels, formatting, dates
 tests/                      Vitest suites
-automation/                 Client Product Insights → GitHub issues helper (do not edit)
+automation/                 Client Product Insights → GitHub issues helper and the IMPLEMENT.md workflow (do not edit)
+agents/portal-builder/      Agent SDK agent: builds requests approved in Client Product Insights with a Cursor Cloud Agent
+agents/portal-feedback/     Agent SDK agent: files ideas from the Ideas page in Client Product Insights
 ```
 
 ## Security model
@@ -70,7 +73,14 @@ automation/                 Client Product Insights → GitHub issues helper (do
 
 ## The enhancement loop
 
-1. A client request is entered in **Client Product Insights**.
-2. The Cursor automation in `automation/` turns it into a structured GitHub issue on this repository.
-3. A Cursor agent implements the issue following `AGENTS.md`: branch, code, tests, `npm run check`, build, browser check, and a pull request with `Closes #N`.
-4. CI runs, a human reviews and merges, and the agent republishes the app.
+1. A client shares an idea on the **Ideas** page, or an advisor enters a request in **Client Product Insights**. The portal feedback agent (`agents/portal-feedback`) files ideas there.
+2. The intake agent (in the Client Product Insights repository) turns the queued request into a structured GitHub issue on this repository.
+3. A product manager approves the request for build in Client Product Insights. The build agent (`agents/portal-builder`) launches a Cursor Cloud Agent that follows `automation/IMPLEMENT.md`: branch, code, tests, reviews, and a pull request with `Closes #N`.
+4. CI runs, the pull request is merged, and the app is republished. The build agent reports each step to Client Product Insights, the GitHub issue, and the client's Ideas page.
+
+The agents are hosted Agent SDK deployments. Setup, secrets, and the switch from the dashboard automations are in `docs/AGENT_SDK.md` in the Client Product Insights repository.
+
+| App secret | Purpose |
+| --- | --- |
+| `FEEDBACK_AGENT_URL`, `FEEDBACK_AGENT_TOKEN` | The portal feedback agent's stable URL and access token. Without them, ideas are saved and sent once they are set |
+| `PORTAL_AGENT_KEY` | Shared key the agents send to `/api/agent/ideas/:id`. The same value is a secret on both agents |

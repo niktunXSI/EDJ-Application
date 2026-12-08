@@ -52,3 +52,9 @@ The browser helper `apiFetch` (`src/lib/api-client.ts`) handles all three.
 | POST | `/api/messages/:id` | Reply: `{ body }` |
 | GET | `/api/profile` | `{ viewer, household, preferences, banks }` |
 | PATCH | `/api/profile/preferences` | `{ paperlessStatements?, paperlessTaxDocuments?, paperlessConfirmations?, alerts?: { [key]: { email?, text? } } }` |
+| GET | `/api/ideas` | `{ ideas }` with status, reference, and the timeline of updates. Retries hand-offs to the feedback agent that failed |
+| POST | `/api/ideas` | Share an idea: `{ body }` (20–2,000 characters, no account or Social Security numbers). Returns 201 and hands the idea to the feedback agent |
+
+### Agent callbacks
+
+`POST /api/agent/ideas/:id` takes progress reports from the portal feedback agent and the build agent. It does not use viewer sign-in; the caller sends `x-portal-agent-key: <PORTAL_AGENT_KEY>` (and, on Cursor hosting, a Cursor API key in `x-cursor-app-token` to pass the sign-in gate). Body: `{ status: filed|in_development|delivered|not_filed, message, cpiRequestId?, summary?, prUrl? }`. Statuses only move forward; repeating the current status changes nothing. Returns 401 for a missing or wrong key and 503 when `PORTAL_AGENT_KEY` is not set.

@@ -35,7 +35,7 @@ Enhancement issues arrive from the Client Product Insights automation (see `auto
 - Match the existing visual language: `PageHeader`, `Panel`, `EmptyState`, `FieldRow` from `src/components/app/page-header.tsx`, shadcn/ui components from `src/components/ui`, and the forest, gold and cream palette in `globals.css`.
 - Local development uses embedded PGlite whenever `DATABASE_URL` is unset; `npm run db:reset` restores the demo household.
 - Never commit secrets or real client data.
-- Do not edit `automation/` or `cursor/identity.ts` (the identity helper is generated).
+- Do not edit `automation/`, `agents/`, or `cursor/identity.ts` (the identity helper is generated). `agents/` holds the Agent SDK projects that run this workflow; they type-check on their own.
 
 ## Cursor Cloud specific instructions
 
