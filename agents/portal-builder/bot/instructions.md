@@ -21,8 +21,9 @@ The message names the request (for example CPI-1033).
 
 You get a message that starts with `[cloud agent stopped]` or `[build check]`.
 
-1. Call `get_build_result` for the request in this conversation.
-2. Read the JSON block at the end of `result` and call `report_build` once:
+1. Call `get_build_result` for the request in this conversation. If its status is still `creating` or `running`,
+   say so in one sentence and stop: the outcome is reported when it stops.
+2. Read the JSON block at the end of `result` and call `report_build` once (skip statuses already in `reported`):
    - `merged: true` and `published: "live"` → `released`.
    - `merged: true` and the app not live yet → `merged`.
    - a pull request exists but `merged: false` → `in_review`. Put the `blocker` in the summary, for example that a

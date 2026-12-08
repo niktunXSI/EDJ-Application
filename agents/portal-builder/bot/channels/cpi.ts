@@ -14,6 +14,11 @@ const approvedEvent = z.object({
   }),
 });
 
+const checkEvent = z.object({
+  type: z.literal("feedback.request.build_check"),
+  data: z.object({ requestId: z.string().regex(/^CPI-\d+$/i), requestedBy: z.string().optional() }),
+});
+
 const continuation = (requestId: string) => `build:${requestId.toUpperCase()}`;
 
 /**
@@ -36,6 +41,20 @@ export default defineChannel({
             signature: request.headers.get("x-cpi-signature"),
           });
           if (!valid) return new Response(null, { status: 401 });
+        }
+        const check = checkEvent.safeParse(body);
+        if (check.success) {
+          const id = check.data.data.requestId.toUpperCase();
+          waitUntil(
+            send(
+              prompt`
+                [build check] ${check.data.data.requestedBy ?? "Someone"} asked for the latest status of the build for ${id}.
+                Call get_build_result for ${id}. If the Cloud Agent stopped and no outcome was reported, call report_build.
+              `,
+              { continuationToken: continuation(id), admission: "coalesce", title: `${id} → build` },
+            ),
+          );
+          return new Response(null, { status: 202 });
         }
         const event = approvedEvent.safeParse(body);
         if (!event.success) return new Response(null, { status: 202 });
