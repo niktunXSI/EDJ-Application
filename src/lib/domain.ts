@@ -146,3 +146,17 @@ export function labelFor<T extends string>(labels: Record<T, string>, value: str
 export function isOneOf<T extends readonly string[]>(values: T, value: unknown): value is T[number] {
   return typeof value === "string" && (values as readonly string[]).includes(value);
 }
+
+export const IDEA_STATUSES = ["received", "filed", "in_development", "delivered", "not_filed"] as const;
+export type IdeaStatus = (typeof IDEA_STATUSES)[number];
+
+export const IDEA_STATUS_LABELS: Record<IdeaStatus, string> = {
+  received: "Received",
+  filed: "Shared with our product team",
+  in_development: "In development",
+  delivered: "Live",
+  not_filed: "Passed to your branch",
+};
+
+/** Statuses an agent may report, in the order an idea moves through them. */
+export const IDEA_PROGRESS: IdeaStatus[] = ["received", "filed", "in_development", "delivered"];

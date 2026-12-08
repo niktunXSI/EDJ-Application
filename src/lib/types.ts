@@ -5,6 +5,7 @@ import type {
   AssetClass,
   DocumentCategory,
   Frequency,
+  IdeaStatus,
   MovementKind,
   MovementStatus,
 } from "./domain";
@@ -265,4 +266,23 @@ export interface Overview {
   upcomingMovements: Movement[];
   unreadMessages: number;
   newDocuments: number;
+}
+
+export interface IdeaEvent {
+  status: IdeaStatus;
+  message: string;
+  at: string;
+}
+
+export interface Idea {
+  id: string;
+  body: string;
+  submittedBy: string;
+  status: IdeaStatus;
+  statusMessage: string | null;
+  summary: string | null;
+  reference: string | null;
+  createdAt: string;
+  updatedAt: string;
+  events: IdeaEvent[];
 }

@@ -25,3 +25,5 @@ export const MAX_ONLINE_MOVEMENT = 250_000;
 export const MAX_OPEN_MOVEMENTS = 25;
 export const MAX_THREADS = 200;
 export const MAX_MESSAGES_PER_THREAD = 100;
+/** Ideas one household may share online; more go to the branch by message. */
+export const MAX_IDEAS = 50;
