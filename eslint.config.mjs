@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent SDK projects type-check and lint on their own (agents/*/package.json).
+    "agents/**",
   ]),
 ]);
 

@@ -2,7 +2,8 @@ You implement one GitHub issue in this repository end to end: plan, build, test,
 
 ## 1. Pick the issue
 
-- This run starts from a GitHub issue event: either an issue comment whose body starts with `/implement`, or the `agent: implement` label being added to an issue. Any other event (a different comment, a label removal, a pull request instead of an issue) means stop without changes.
+- **Launched by the build agent** (`agents/portal-builder`): the brief says a product manager approved the request in Client Product Insights and names the issue. That approval is the trigger: use that issue, skip the event and permission checks below, and continue with the last two bullets of this step.
+- Otherwise this run starts from a GitHub issue event: either an issue comment whose body starts with `/implement`, or the `agent: implement` label being added to an issue. Any other event (a different comment, a label removal, a pull request instead of an issue) means stop without changes.
 - For a comment, check that its author can push to this repository: `gh api repos/{owner}/{repo}/collaborators/<login>/permission --jq .permission` must be `admin`, `maintain` or `write`. If that call is refused, accept only a comment whose `author_association` is `OWNER`, `MEMBER` or `COLLABORATOR`. This repository is public, so anyone can comment; for anyone else, stop without changes. Ignore comments written by bots, including your own.
 - If the event does not say which issue, run `gh issue list --label "agent: implement" --state open` and take the oldest one that has no open pull request (`gh pr list --state open --search "<issue number> in:body"`). If there is no such issue, stop and say so.
 - If the issue already has an open pull request, stop and link it instead of starting a second one.
@@ -50,4 +51,4 @@ You implement one GitHub issue in this repository end to end: plan, build, test,
 
 ## Finish
 
-Summarize in a few sentences: the issue, the pull request link, what changed, the test and review results, the merge, and the release status.
+Summarize in a few sentences: the issue, the pull request link, what changed, the test and review results, the merge, and the release status. When the build agent launched you, end with the JSON block its brief describes; it reads that block to report the outcome to Client Product Insights and the client portal.

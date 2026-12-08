@@ -2,7 +2,7 @@
 
 The Cursor automation that runs on this repository uses `cpi-github.mjs` to turn queued Client Product Insights requests into structured GitHub issues. `PROMPT.md` is the automation's prompt.
 
-A second automation implements an issue when someone with write access comments `/implement` on it (or adds the `agent: implement` label, where the trigger supports issue labels): it plans, builds, tests, reviews, merges the pull request, and republishes the app. `IMPLEMENT.md` is its prompt.
+The build agent in `agents/portal-builder` (an Agent SDK deployment) now starts this workflow when a product manager approves a request in Client Product Insights, and reports the outcome back. The dashboard automation below can stay as a fallback. A second automation implements an issue when someone with write access comments `/implement` on it (or adds the `agent: implement` label, where the trigger supports issue labels): it plans, builds, tests, reviews, merges the pull request, and republishes the app. `IMPLEMENT.md` is its prompt.
 
 Copied from [niktunXSI/EDJDemo](https://github.com/niktunXSI/EDJDemo) (`automation/`); full setup is in that repository's `docs/AUTOMATION.md`.
 
